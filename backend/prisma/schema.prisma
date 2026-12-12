@@ -1,0 +1,82 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+model User {
+  id            String             @id @default(uuid())
+  name          String
+  username      String             @unique
+  email         String             @unique
+  passwordHash  String
+  avatarUrl     String?
+  publicKey     String?
+  createdAt     DateTime           @default(now())
+  chats         ChatMember[]
+  messages      Message[]
+  attachments   Attachment[]
+  pushSubs      PushSubscription[]
+}
+
+model Chat {
+  id        String       @id @default(uuid())
+  isGroup   Boolean      @default(false)
+  name      String?
+  createdAt DateTime     @default(now())
+  members   ChatMember[]
+  messages  Message[]
+}
+
+model ChatMember {
+  chatId   String
+  userId   String
+  joinedAt DateTime @default(now())
+  chat     Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([chatId, userId])
+  @@index([userId])
+}
+
+model Attachment {
+  id         String   @id @default(uuid())
+  data       Bytes
+  mime       String
+  name       String
+  size       Int
+  uploaderId String
+  createdAt  DateTime @default(now())
+  uploader   User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  message    Message?
+}
+
+model Message {
+  id           String      @id @default(uuid())
+  chatId       String
+  senderId     String
+  body         String      @default("")
+  encrypted    Boolean     @default(false)
+  iv           String?
+  attachmentId String?     @unique
+  createdAt    DateTime    @default(now())
+  chat         Chat        @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender       User        @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  attachment   Attachment? @relation(fields: [attachmentId], references: [id], onDelete: SetNull)
+
+  @@index([chatId, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

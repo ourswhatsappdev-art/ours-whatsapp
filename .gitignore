@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.neon
+# AI-tool skill folders (large, not part of the app)
+backend/.agents/
+backend/.devin/
+backend/.cursor/
+backend/src/generated/
+backend/.claude/
